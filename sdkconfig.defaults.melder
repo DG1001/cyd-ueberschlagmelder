@@ -1,0 +1,11 @@
+# Überschlagmelder auf dem CYD (ESP32-2432S028). Wird nach sdkconfig.defaults und
+# sdkconfig.defaults.esp32 geladen (siehe build_melder.ps1).
+CONFIG_ESP_SDR_MELDER=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# Klartext-CSV mit 115200 Bd statt 2 Mbaud-Burstprotokoll
+CONFIG_ESP_SDR_UART_BAUD=115200
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+# Die Hauptschleife gibt nur alle 50 ms ab; der Idle-Wächter würde sonst in die CSV schreiben.
+# CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0 is not set
+CONFIG_FATFS_LFN_NONE=y

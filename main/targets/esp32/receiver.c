@@ -255,6 +255,9 @@ static void command(char *line) {
         reply("ERR command\n");
 }
 
+#if CONFIG_ESP_SDR_MELDER
+#include "melder_glue.inc"
+#else
 void app_main(void) {
     esp_log_level_set("*", ESP_LOG_NONE);
     esp_err_t e = nvs_flash_init();
@@ -279,3 +282,4 @@ void app_main(void) {
     burst_serial_init();
     burst_serial_serve(command);
 }
+#endif

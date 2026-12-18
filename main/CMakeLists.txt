@@ -65,6 +65,17 @@ if(IDF_TARGET STREQUAL "esp32c61" OR IDF_TARGET STREQUAL "esp32s31")
     list(APPEND sources "common/burst_gain_table.c")
 endif()
 
+if(CONFIG_ESP_SDR_MELDER)
+    list(APPEND sources "melder/melder_main.c" "melder/detect.c" "melder/lcd.c" "melder/touch.c"
+        "melder/ui.c" "melder/sdlog.c" "melder/settings.c")
+    list(APPEND target_includes "melder")
+endif()
+# Die Abhängigkeiten werden in einem frühen Durchlauf ohne sdkconfig ermittelt:
+# deshalb nicht an CONFIG_ESP_SDR_MELDER knüpfen.
+if(IDF_TARGET STREQUAL "esp32")
+    list(APPEND dependencies esp_driver_spi fatfs sdmmc esp_driver_sdspi vfs)
+endif()
+
 idf_component_register(SRCS "${receiver}" ${sources}
     LDFRAGMENTS ${fragments}
     PRIV_INCLUDE_DIRS "common" ${target_includes} "diagnostics"

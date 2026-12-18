@@ -1,4 +1,55 @@
-# ESP-SDR firmware
+# CYD-Überschlagmelder (auf Basis von ESP-SDR)
+
+> Eigenständiger HF-Überschlagmelder auf dem „Cheap Yellow Display“ (ESP32-2432S028).
+> **Abgeleitet von [ESPARGOS/esp-sdr](https://github.com/ESPARGOS/esp-sdr)** (GPL-3.0),
+> dessen undokumentierter Debug-Pfad die rohen I/Q-Werte des ESP32-Empfängers liefert.
+> Die komplette esp-sdr-Historie ist enthalten. Der Originaltext der esp-sdr-README
+> folgt unten ab „ESP-SDR turns …“ unverändert.
+
+## Überschlagmelder (CYD)
+
+Das Gerät erkennt Hochspannungsüberschläge und Funken über ihre breitbandige Abstrahlung
+bei ~2,3 GHz. Es zählt die Ereignisse, zeigt sie an und schreibt sie mit Zeitstempel als CSV.
+Verlauf, Messungen und Abnahme: [devlog.md](devlog.md),
+Hardware-Fakten: [docs/cyd-hardware.md](docs/cyd-hardware.md).
+
+- **Code:** `main/melder/`, eingeschaltet über `CONFIG_ESP_SDR_MELDER` (nur Ziel esp32).
+  Die Eingriffe in den Upstream-Code sind klein:
+  - `receiver.c` bindet `melder_glue.inc` statt des eigenen `app_main` ein;
+  - `burst_serial.c` erhält `burst_serial_attach_uart()`;
+  - `main/CMakeLists.txt` und `Kconfig.projbuild` sind ergänzt.
+
+  Die Stock-Firmware bleibt baubar.
+- **Bauen/Flashen:** ESP-IDF auf dem Commit aus `firmware-targets.json` (IDF 6.2). Dann:
+  `.\build_melder.ps1` bzw. `.\build_melder.ps1 -Port COM4`.
+  - Baut in `build-melder/` mit `sdkconfig.defaults` + `sdkconfig.defaults.melder`.
+  - Bricht unter Windows der erste Build mit „Permission denied … .cdep“ ab, einfach noch einmal bauen.
+- **Bedienung:**
+  - Die drei Seiten **Melder**, **Spektrum** und **Protokoll** blättert man per Tippen weiter.
+  - Auf der Spektrumseite gibt es Tasten für Frequenz ±5 MHz, Verstärkung ±2, „Rauschen neu lernen“ und Weiterblättern.
+  - Die RGB-LED zeigt den Zustand an: blau = lernen, grün = ruhig, gelb = Impulse, rot = Alarm.
+- **Seriell (115200 Bd):**
+  - Ereigniszeile `t_us,freq_mhz,gain,spitze_db,breite,impulse,uebersteuert,abdeckung_promille`,
+    Statuszeile `S,…` einmal je Sekunde, Kommentare `#…`.
+  - Mitschreiben mit Rechner-Zeitstempel: `python tools/melder_log.py COM4`.
+  - `M HELP` zeigt die Befehle. Andere Zeilen gehen an den esp-sdr-Befehlsparser (Debug).
+- **Wichtige Befehle:**
+  - `M STATUS`;
+  - `M SCAN [f0 f1 schritt]` sucht eine ruhige Frequenz;
+  - `M AUTOGAIN [rms]`, `M K n` setzt die Schwelle K·P0;
+  - `M ALARM rate_x10 s min`;
+  - `M TCALIB` kalibriert den Touch;
+  - `M A2` prüft die Eigenstörung durch das Display;
+  - `M PROF 1` misst die Laufzeiten;
+  - `M RESTART`.
+- **Erkennung:**
+  - Je Schnappschuss (16 380 Werte, 80 MS/s, 205 µs) wird p = I² + Q² gebildet, die Schwelle liegt bei K · max(P0, örtlicher Median der Blockmittel).
+  - Einordnung nach Breite: ≤ 40 Werte = Impuls, ≥ 160 = Funk, dazwischen unklar.
+  - Die Raten sind auf die beobachtete Zeit bezogen.
+  - Zeitabdeckung am Gerät: ≈ 16 %.
+- **Lizenz:** GPL-3.0 wie esp-sdr. Für die Weitergabe gilt die GPL auch für `main/melder/`.
+
+---
 
 <img src="docs/espargos-logo.png" width="40%" align="right" alt="ESPARGOS logo">
 

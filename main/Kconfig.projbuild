@@ -1,3 +1,16 @@
+menu "Ueberschlagmelder (CYD)"
+
+    config ESP_SDR_MELDER
+        bool "Build the standalone HF flashover detector instead of the burst protocol"
+        depends on IDF_TARGET_ESP32
+        default n
+        help
+            Replaces app_main with the detector application in main/melder:
+            ILI9341/ST7789 display, XPT2046 touch, RGB LED, optional microSD.
+            The burst protocol parser stays reachable as a debug passthrough.
+
+endmenu
+
 menu "ESP-SDR transport"
 
     config ESP_SDR_UART_ENABLED

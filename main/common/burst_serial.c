@@ -98,6 +98,14 @@ void burst_serial_init(void) {
     burst_gpio_init();
 }
 
+#if CONFIG_ESP_SDR_MELDER
+/* Detector build: UART0 is installed by the application. Do not run
+ * burst_gpio_init(), which disables and reserves every free GPIO. */
+void burst_serial_attach_uart(void) {
+    active_port = BURST_SERIAL_UART;
+}
+#endif
+
 burst_serial_port_t burst_serial_port(void) {
     return active_port;
 }
