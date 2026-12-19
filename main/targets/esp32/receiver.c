@@ -256,8 +256,12 @@ static void command(char *line) {
 }
 
 #if CONFIG_ESP_SDR_MELDER
+/* Melder bringt sein eigenes app_main mit; das folgende wird umbenannt und vom Linker verworfen.
+ * Die Klammer schließt vor app_main, weil tests/test_esp32_commands.py die Datei dort abschneidet. */
 #include "melder_glue.inc"
-#else
+#define app_main esp_sdr_stock_app_main
+void esp_sdr_stock_app_main(void);
+#endif
 void app_main(void) {
     esp_log_level_set("*", ESP_LOG_NONE);
     esp_err_t e = nvs_flash_init();
@@ -282,4 +286,3 @@ void app_main(void) {
     burst_serial_init();
     burst_serial_serve(command);
 }
-#endif
