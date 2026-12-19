@@ -103,7 +103,7 @@ static uint8_t detect(void) {
     return LCD_AUTO; /* unbekannt */
 }
 
-static void window(int x, int y, int w, int h) {
+static void area(int x, int y, int w, int h) {
     uint8_t c[4];
     int x1 = x + w - 1, y1 = y + h - 1;
     c[0] = x >> 8;
@@ -116,8 +116,48 @@ static void window(int x, int y, int w, int h) {
     c[2] = y1 >> 8;
     c[3] = y1;
     cmd(0x2B, c, 4);
+}
+
+static void window(int x, int y, int w, int h) {
+    area(x, y, w, h);
     uint8_t ramwr = 0x2C;
     send(0, &ramwr, 1, 0);
+}
+
+/* ---- Bildschirmfoto: Display-RAM zurücklesen (RAMRD 0x2E) ----
+ * Der Controller liefert nach Dummy-Takten 3 Byte je Pixel (RGB666 linksbündig). Wie viele
+ * Dummy-Bits es sind, hängt vom Controller ab; das wertet tools/cyd_screenshot.py aus. */
+void lcd_read_begin(void) {
+    add_device(READ_HZ);
+}
+
+void lcd_read_end(void) {
+    add_device(LCD_HZ);
+}
+
+const uint8_t *lcd_read_row(int y) {
+    uint8_t *rx = (uint8_t *)buf, *zero = rx + 2048;
+    memset(zero, 0, LCD_READ_ROW_BYTES);
+    area(0, y, LCD_W, 1);
+    ESP_ERROR_CHECK(spi_device_acquire_bus(dev, portMAX_DELAY));
+    uint8_t ramrd = 0x2E;
+    spi_transaction_t t = {
+        .length = 8,
+        .tx_buffer = &ramrd,
+        .user = (void *)0,
+        .flags = SPI_TRANS_CS_KEEP_ACTIVE,
+    };
+    ESP_ERROR_CHECK(spi_device_polling_transmit(dev, &t));
+    spi_transaction_t r = {
+        .length = LCD_READ_ROW_BYTES * 8,
+        .rxlength = LCD_READ_ROW_BYTES * 8,
+        .tx_buffer = zero,
+        .rx_buffer = rx,
+        .user = (void *)1,
+    };
+    ESP_ERROR_CHECK(spi_device_polling_transmit(dev, &r));
+    spi_device_release_bus(dev);
+    return rx;
 }
 
 bool lcd_init(uint8_t type, int8_t invert, uint8_t madctl) {

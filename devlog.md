@@ -1,4 +1,4 @@
-> Herkunft: Frederik mit Claude Code · Stand: 18.12.2026 · Quelle: Claude-Code-Sitzung am CYD2USB (COM4/COM14), Messwerte vom Gerät · Status: laufend fortgeschrieben
+> Herkunft: Frederik mit Claude Code · Stand: 19.12.2026 · Quelle: Claude-Code-Sitzung am CYD2USB (COM4/COM14), Messwerte vom Gerät · Status: laufend fortgeschrieben
 
 # Devlog Überschlagmelder (CYD)
 
@@ -106,11 +106,25 @@ Ein eigenständiges Gerät mit Anzeige soll Hochspannungsüberschläge und stark
 - In 1 m: 40 s lang 0 Ereignisse, 0 Nadeln, ruhig.
 - Wichtig für den Einsatz: Am Einsatzort steht ein Notebook, das die serielle Ausgabe mitschreibt. Deshalb das CYD nicht direkt neben das Notebook legen (langes USB-Kabel oder Powerbank + SD).
 
+## 19.12.2026: Bildschirmfotos, Powerbank
+
+### Bildschirmfoto `M SHOT`
+- Liest den Display-RAM zeilenweise über RAMRD (0x2E) bei 4 MHz zurück und sendet ihn als Base64. Am Rechner macht `tools/cyd_screenshot.py` ein PNG daraus. Ein Bild dauert ≈ 30 s, so lange pausiert die Erkennung.
+- Der ST7789 schickt vor den Pixeln **ein Dummy-Byte**, danach RGB666 mit 3 Byte je Pixel. Die Suche nach den unteren 2 Bit findet die Verschiebung nur bis auf ganze Bytes. Mit 0 statt 8 Bit sind die Farben rotiert (grüner Kopf wird blau). Fest eingestellt: 8 Bit.
+- Die Bilder in `docs/img/` sind während Zünder-Klicks aufgenommen (Alarm, 84,6/s). Auf der Spektrumseite heben die Funken das gemittelte Spektrum kaum an, weil sie zu kurz sind.
+
+### Zünder nahe am USB-Kabel: CH340 hängt
+- Bei Zünder-Klicks in der Nähe hing zweimal die USB-Seriell-Brücke (CH340). Windows meldet dann „Gerät funktioniert nicht“, der Port lässt sich nicht mehr öffnen. Das ESP32 lief weiter, die Rate auf dem Display wurde weiter angezeigt.
+- Erst Ab- und Anstecken half (startet auch das ESP32 neu). Am Einsatzort: USB-Kabel nicht dicht an der Funkenstrecke führen, Ferrit/kurzes Kabel. Bei Ausfall des Mitschriebs bleibt die SD als Rückfall.
+
+### Powerbank (ohne SD)
+- Zähler sind beim Umstecken verloren gegangen. Danach stand das Gerät auf 2200 MHz / Verstärkung 42, vermutlich über die Tasten der Spektrumseite verstellt. Zurückgesetzt auf 2300 / 46.
+
 ### Offen
 - Abstandstest Handy und MacBook (z. B. 0,3 / 0,6 / 1 / 2 / 3 m), auch MacBook unter Last bzw. beim Laden. Er entscheidet zwischen einer Betriebsregel (Mindestabstand) und einer geänderten Alarmlogik. A3 nach dem Wechsel auf Mindestbreite 4 nicht wiederholt (keine Verschlechterung zu erwarten).
 - Herkunft des 1,29-s-Takts klären (z. B. ob er mit der PHY-Kalibrierung des Wi-Fi-Treibers zusammenfällt; nach dem Takt ausblenden statt nach der Breite wäre eine Alternative).
 - Test an der Zielanlage (Normalbetrieb gegen Hochspannungsanlauf).
 - Betrieb an der Powerbank mit microSD (SD-Pfad ungetestet; dabei prüfen, ob der Kleinimpuls-Teppich vom Notebook kommt).
-- Die Spektrumseite ist am Gerät noch nicht angesehen.
+- Die Spektrumseite ist bislang nur als Bildschirmfoto geprüft, noch nicht am Gerät bedient.
 - Möglicher Ausbau: Spektralflachheit als zweites Kriterium (OFDM-Spitzen sind ~20 MHz breit, ein Impuls füllt die ganzen 67 MHz).
 - Die CSV verliert bei über ~300 Ereignissen/s Zeilen (115200 Bd); die Zahl steht in der Statuszeile („verworfen“).

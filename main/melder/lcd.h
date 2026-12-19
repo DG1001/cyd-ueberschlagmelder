@@ -38,3 +38,10 @@ int lcd_text(int x, int y, const char *s, int scale, uint16_t fg, uint16_t bg);
 int lcd_text_width(const char *s, int scale);
 /* Text in ein Feld fester Breite schreiben, Rest mit Hintergrund füllen; align 0/1/2 = l/m/r. */
 void lcd_text_box(int x, int y, int w, const char *s, int scale, uint16_t fg, uint16_t bg, int align);
+
+/* Bildschirmfoto: begin, je Zeile lcd_read_row (rohe Bytes, gültig bis zum nächsten LCD-Aufruf), end.
+ * Zwischen begin und end nicht zeichnen. */
+#define LCD_READ_ROW_BYTES (LCD_W * 3 + 4)
+void lcd_read_begin(void);
+const uint8_t *lcd_read_row(int y);
+void lcd_read_end(void);

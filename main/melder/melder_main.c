@@ -533,12 +533,41 @@ static void print_status(void) {
          cfg.touch_swap, st.sd_ok ? sdlog_file() : "nein", (unsigned)esp_get_free_heap_size());
 }
 
+/* Bildschirmfoto: Display-RAM zeilenweise zurücklesen und als Base64 senden (blockierend, ≈ 30 s).
+ * Zeilen "P,y,<base64 der Rohbytes>"; Auswertung: tools/cyd_screenshot.py. */
+static void screenshot(void) {
+    static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    static char line[16 + (LCD_READ_ROW_BYTES + 2) / 3 * 4 + 2];
+    out_flush_blocking();
+    int n = snprintf(line, sizeof(line), "# SHOT %u %u %u\n", LCD_W, LCD_H, (unsigned)LCD_READ_ROW_BYTES);
+    uart_write_bytes(UART_NUM_0, line, n);
+    lcd_read_begin();
+    for (int y = 0; y < LCD_H; y++) {
+        const uint8_t *p = lcd_read_row(y);
+        n = snprintf(line, sizeof(line), "P,%d,", y);
+        for (unsigned j = 0; j < LCD_READ_ROW_BYTES; j += 3) {
+            uint32_t v = (uint32_t)p[j] << 16;
+            if (j + 1 < LCD_READ_ROW_BYTES) v |= (uint32_t)p[j + 1] << 8;
+            if (j + 2 < LCD_READ_ROW_BYTES) v |= p[j + 2];
+            line[n++] = b64[v >> 18 & 63];
+            line[n++] = b64[v >> 12 & 63];
+            line[n++] = j + 1 < LCD_READ_ROW_BYTES ? b64[v >> 6 & 63] : '=';
+            line[n++] = j + 2 < LCD_READ_ROW_BYTES ? b64[v & 63] : '=';
+        }
+        line[n++] = '\n';
+        uart_write_bytes(UART_NUM_0, line, n); /* blockiert, kein TX-Puffer installiert */
+    }
+    lcd_read_end();
+    n = snprintf(line, sizeof(line), "# SHOT fertig\n");
+    uart_write_bytes(UART_NUM_0, line, n);
+}
+
 static void print_help(void) {
     outf(false, "# Befehle: M FREQ mhz | M GAIN code | M AUTOGAIN [rms] | M GAINSWEEP | M BW mhz(0=auto) | M K n\n");
     outf(false, "#   M ALARM rate_x10 sek min | M LEARN | M PAGE n | M BEEP 0/1 | M STATUS | M A2 | M TRACE\n");
     outf(false, "#   M SCAN [f0 f1 schritt] | M MINW n | M PROF 0/1 | M CSV 0/1 | M FULLCHECK 0/1 | M BLOCKS\n");
     outf(false, "#   M TCALIB | M TPROBE sek | M LCDTEST | M LCD auto/ili/st | M INV -1/0/1 | M MADCTL hex(0=auto)\n");
-    outf(false, "#   M TOUCH 0/1 | M TCAL x0 x1 y0 y1 [swap]\n");
+    outf(false, "#   M TOUCH 0/1 | M TCAL x0 x1 y0 y1 [swap] | M SHOT (Bildschirmfoto)\n");
     outf(false, "#   M SAVE | M DEFAULTS | M RESTART | sonst: esp-sdr-Befehl (Debug, z. B. GAIN? LPF?)\n");
 }
 
@@ -699,6 +728,8 @@ static void handle_line(char *line) {
         }
         ui_invalidate();
         outf(false, "# LCDTEST rot gruen blau weiss fertig\n");
+    } else if (!strcmp(s, "SHOT")) {
+        screenshot();
     } else if (!strcmp(s, "TCALIB")) {
         touch_calibrate();
         start_learning(esp_timer_get_time(), "nach Kalibrierung");

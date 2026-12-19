@@ -13,6 +13,13 @@ bei ~2,3 GHz. Es zählt die Ereignisse, zeigt sie an und schreibt sie mit Zeitst
 Verlauf, Messungen und Abnahme: [devlog.md](devlog.md),
 Hardware-Fakten: [docs/cyd-hardware.md](docs/cyd-hardware.md).
 
+| Melder | Spektrum | Protokoll |
+|---|---|---|
+| ![Melderseite: Zustand, Ereignisrate, Verlauf der letzten 10 Minuten](docs/img/melder.png) | ![Spektrumseite: Spektrum mit Max-Hold, Wasserfall, Tasten](docs/img/spektrum.png) | ![Protokollseite: letzte Ereignisse](docs/img/protokoll.png) |
+
+*Bildschirmfotos direkt vom Gerät (`python tools/cyd_screenshot.py COM4 bild.png --page n --scale 2`,
+liest den Display-Speicher über `M SHOT` zurück).*
+
 - **Code:** `main/melder/`, eingeschaltet über `CONFIG_ESP_SDR_MELDER` (nur Ziel esp32).
   Die Eingriffe in den Upstream-Code sind klein:
   - `receiver.c` bindet `melder_glue.inc` statt des eigenen `app_main` ein;
@@ -41,6 +48,7 @@ Hardware-Fakten: [docs/cyd-hardware.md](docs/cyd-hardware.md).
   - `M TCALIB` kalibriert den Touch;
   - `M A2` prüft die Eigenstörung durch das Display;
   - `M PROF 1` misst die Laufzeiten;
+  - `M SHOT` sendet ein Bildschirmfoto (≈ 30 s, Erkennung pausiert solange);
   - `M RESTART`.
 - **Erkennung:**
   - Je Schnappschuss (16 380 Werte, 80 MS/s, 205 µs) wird p = I² + Q² gebildet, die Schwelle liegt bei K · max(P0, örtlicher Median der Blockmittel).
